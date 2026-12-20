@@ -169,7 +169,7 @@ const $=s=>document.querySelector(s);
 let me=null, members=[], contacts={}, idx=0, msg='', msgKind='err', busy=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function norm(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-').slice(0,14)}
+function norm(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)}
 function isPerm(e){return /42501|permission denied|row-level security/i.test(String(((e&&e.code)||'')+' '+((e&&e.message)||'')))}
 function isMissing(e){return /42P01|does not exist|schema cache|Could not find the table/i.test(String(((e&&e.code)||'')+' '+((e&&e.message)||'')))}
 function errText(e){
@@ -182,10 +182,15 @@ function setMsg(t,kind){msg=t||'';msgKind=kind||'err';paint()}
 
 /* ---------- auth ---------- */
 async function login(){
-  const code=norm($('#code').value);
-  if(code.length<8){$('#loginMsg').innerHTML='<div class="err">الكود غير مكتمل.</div>';return}
+  const raw=norm($('#code').value);
+  if(raw.length<8){$('#loginMsg').innerHTML='<div class="err">الكود غير مكتمل.</div>';return}
   $('#go').disabled=true;
-  const {error}=await sb.auth.signInWithPassword({email:code.toLowerCase()+'@members.example.com',password:code});
+  const dashed=raw.replace(/(.{4})(?=.)/g,'$1-');
+  let error=null;
+  for(const p of [raw,dashed]){
+    const r=await sb.auth.signInWithPassword({email:p.toLowerCase()+'@members.example.com',password:p});
+    error=r.error; if(!r.error){error=null;break}
+  }
   $('#go').disabled=false;
   if(error){$('#loginMsg').innerHTML='<div class="err">الكود غلط. اتأكد منه أو كلّم HR.</div>';return}
   await boot();
