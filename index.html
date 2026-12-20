@@ -369,9 +369,16 @@ function msgFor(r){
     +'نزّل البوابة على موبايلك من اللينك، وخطوات التثبيت موجودة في فيديو داخل الجروب.\n\n'
     +'ولو واجهتك أي مشكلة في الدخول، تواصل مع قائد فريقك.';
 }
+function intl(raw){
+  let d=String(raw||'').replace(/[^\d]/g,'');
+  if(!d)return '';
+  if(d.startsWith('00'))d=d.slice(2);
+  if(d.startsWith('0'))d='20'+d.slice(1);
+  return d;
+}
 function target(r){
-  const ph=String(r.phone||'').replace(/[^\d]/g,'');
-  if(ph)return {v:ph,label:String(r.phone)};
+  const ph=intl(r.phone);
+  if(ph)return {v:ph,label:'+'+ph};
   const u=String(r.wa_username||'').replace(/^@+/,'').trim();
   if(u)return {v:u,label:'@'+u};
   return null;
