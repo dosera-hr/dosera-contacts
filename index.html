@@ -220,7 +220,7 @@ async function load(){
   $('#cardBox').innerHTML='<div class="card center" style="color:var(--muted)">جارٍ التحميل…</div>';
   const [pv,ct]=await Promise.all([
     sb.from('points_v').select('member_no,name,teams,role,lead_of,status').order('member_no'),
-    sb.from('member_contacts').select('member_no,phone,wa_username')
+    sb.from('member_contacts').select('member_no,phone,wa_username,updated_at')
   ]);
   if(pv.error){setMsg(errText(pv.error));$('#cardBox').innerHTML='';return}
   members=(pv.data||[]).filter(x=>x.role==='member'&&!x.lead_of)
@@ -315,7 +315,7 @@ async function save(){
   if(!ph&&!wa){skip();return}
   if(ph&&! /^[+()\-\s\d]{7,20}$/.test(ph)){setMsg('الرقم فيه حروف أو رموز غريبة. اكتبه أرقام بس مع + في الأول.');return}
   busy=true;$('#save').disabled=true;$('#skip').disabled=true;
-  const row={member_no:m.member_no,phone:ph||null,wa_username:wa||null,updated_at:new Date().toISOString()};
+  const row={member_no:m.member_no,phone:ph||null,wa_username:wa||null,updated_at:new Date().toISOString(),updated_by:(me&&me.member_no)||null};
   const r=await sb.from('member_contacts').upsert(row,{onConflict:'member_no'}).select('member_no,phone,wa_username');
   busy=false;
   if($('#save'))$('#save').disabled=false;
