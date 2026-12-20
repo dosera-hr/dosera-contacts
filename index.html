@@ -173,7 +173,7 @@ function norm(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').sli
 function isPerm(e){return /42501|permission denied|row-level security/i.test(String(((e&&e.code)||'')+' '+((e&&e.message)||'')))}
 function isMissing(e){return /42P01|does not exist|schema cache|Could not find the table/i.test(String(((e&&e.code)||'')+' '+((e&&e.message)||'')))}
 function errText(e){
-  if(isPerm(e))return 'مش مسموح لك بالإجراء ده.';
+  if(isPerm(e))return 'الحفظ مش مسموح دلوقتي — صلاحيات جدول member_contacts لسه مش مظبوطة. كلّم فريق القاعدة.';
   if(isMissing(e))return 'جدول member_contacts لسه مش جاهز في القاعدة.';
   if(/failed to fetch|network|load failed/i.test(String((e&&e.message)||'')))return 'تعذر الاتصال بالسيرفر. اتأكد من النت وجرّب تاني.';
   return 'فشل: '+((e&&e.message)||'خطأ غير معروف');
