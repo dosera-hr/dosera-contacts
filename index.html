@@ -414,7 +414,7 @@ function paintSend(){
       +(r.team?'<span class="chip">'+esc(r.team)+'</span>':'')
       +(isSent?'<span class="chip sent">اتبعت</span>':'')
       +(!t?'<span class="chip no">مفيش رقم</span>':'')
-      +'</div><div class="tgt '+(t?'':'none')+'">'+(t?esc(t.label):'محتاج رقم أو يوزر واتساب الأول')+'</div>'
+      +'</div><div class="tgt '+(t?'':'none')+'">'+(t?'<span dir="ltr">'+esc(t.label)+'</span>':'محتاج رقم أو يوزر واتساب الأول')+'</div>'
       +'<div class="acts2">'
       +'<button class="btn gold" data-send="'+esc(r.member_no)+'" '+(t?'':'disabled')+'>ابعت على واتساب</button>'
       +'<button class="btn ghost" data-copy="'+esc(r.member_no)+'">نسخ الرسالة</button>'
