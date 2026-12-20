@@ -99,6 +99,19 @@ input[dir=ltr]{text-align:left;letter-spacing:.02em}
 .cur{outline:2px solid var(--royal-500);outline-offset:1px}
 .skip-line{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12.5px;color:var(--muted)}
 .linkbtn{background:none;border:0;color:var(--royal-300);font:inherit;font-size:12.5px;cursor:pointer;padding:6px 2px}
+.tabs{display:flex;gap:8px;margin:0 0 14px}
+.tab{flex:1;font:inherit;font-size:13.5px;font-weight:700;padding:11px 10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);color:var(--text-2);cursor:pointer;min-height:46px}
+.tab.on{background:var(--royal-bg);border-color:rgba(47,107,255,.5);color:var(--royal-300)}
+.srow{background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--line);border-radius:var(--r-lg);padding:13px 14px;margin-bottom:10px}
+.srow .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.srow .top b{font-size:15px}
+.srow .tgt{font-size:12.5px;color:var(--muted);margin-bottom:10px;word-break:break-all}
+.srow .tgt.none{color:var(--warn)}
+.srow .acts2{display:flex;gap:8px}
+.srow .acts2 .btn{flex:1;min-height:46px;font-size:13.5px;padding:11px 10px}
+.chip.sent{background:var(--ok-bg);color:var(--ok)}
+.chip.no{background:var(--warn-bg);color:var(--warn)}
+.preview{margin:10px 0 0;font-size:12px;color:var(--text-2);background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;white-space:pre-wrap;line-height:1.75;max-height:190px;overflow:auto}
 .center{text-align:center}
 .hide{display:none!important}
 @media(min-width:600px){.wrap{padding-top:26px}}
@@ -131,15 +144,28 @@ input[dir=ltr]{text-align:left;letter-spacing:.02em}
 
   <!-- app -->
   <section id="app" class="hide">
-    <h1>بيانات واتساب الأعضاء</h1>
-    <p class="sub">سجّل رقم ويوزر الواتس لكل عضو. الأعضاء اللي بتسجلهم بيتحفظوا على طول.</p>
+    <h1>واتساب الأعضاء</h1>
+    <p class="sub">سجّل بيانات الواتس، وبعدها ابعت لكل عضو كود الدخول على واتساب.</p>
+    <div class="tabs">
+      <button class="tab on" id="tabReg">تسجيل البيانات</button>
+      <button class="tab" id="tabSend">إرسال الأكواد</button>
+    </div>
     <div id="msg"></div>
+    <section id="regView">
     <div class="pwrap">
       <div class="prow"><span>اتسجل <b id="cnt">0</b> من <b id="tot">0</b></span><span id="pct">0%</span></div>
       <div class="bar"><i id="bar" style="width:0%"></i></div>
     </div>
     <div id="cardBox"></div>
     <div class="list" id="listBox"></div>
+    </section>
+    <section id="sendView" class="hide">
+      <div class="pwrap">
+        <div class="prow"><span>اتبعت <b id="scnt">0</b> من <b id="stot">0</b></span><span id="spct">0%</span></div>
+        <div class="bar"><i id="sbar" style="width:0%"></i></div>
+      </div>
+      <div id="sendBox"></div>
+    </section>
   </section>
 </div>
 
@@ -209,6 +235,7 @@ async function boot(){
   $('#who').textContent=p.name||'';
   $('#login').classList.add('hide');$('#app').classList.remove('hide');$('#acts').classList.remove('hide');
   await load();
+  setView('reg');
 }
 function showLogin(){
   me=null;$('#who').textContent='';
@@ -329,12 +356,91 @@ async function save(){
 }
 function skip(){idx++;msg='';paint();window.scrollTo({top:0,behavior:'smooth'})}
 
+/* ---------- send view ---------- */
+const SENT_KEY='dosera.contacts.sent';
+let sent=new Set(); try{sent=new Set(JSON.parse(localStorage.getItem(SENT_KEY)||'[]'))}catch(e){}
+let sendRows=[], view='reg';
+const PORTAL='https://dosera-hr.github.io/dosera-hr-site/';
+function msgFor(r){
+  return 'أهلاً '+(r.name||'')+'،\n\n'
+    +'معك فريق DOSERA. هذه بوابة الفريق على الموبايل — تجد فيها مهامك ونقاطك وحضورك.\n\n'
+    +'لينك البوابة:\n'+PORTAL+'\n\n'
+    +'كود الدخول الخاص بك:\n\n*'+(r.code||'')+'*\n\n'
+    +'نزّل البوابة على موبايلك من اللينك، وخطوات التثبيت موجودة في فيديو داخل الجروب.\n\n'
+    +'ولو واجهتك أي مشكلة في الدخول، تواصل مع قائد فريقك.';
+}
+function target(r){
+  const ph=String(r.phone||'').replace(/[^\d]/g,'');
+  if(ph)return {v:ph,label:String(r.phone)};
+  const u=String(r.wa_username||'').replace(/^@+/,'').trim();
+  if(u)return {v:u,label:'@'+u};
+  return null;
+}
+function saveSent(){try{localStorage.setItem(SENT_KEY,JSON.stringify([...sent]))}catch(e){}}
+function setView(v){
+  view=v;
+  $('#regView').classList.toggle('hide',v!=='reg');
+  $('#sendView').classList.toggle('hide',v!=='send');
+  $('#tabReg').classList.toggle('on',v==='reg');
+  $('#tabSend').classList.toggle('on',v==='send');
+  $('#acts').classList.toggle('hide',v!=='reg'||!me);
+  if(v==='send')loadSend(); else paint();
+}
+async function loadSend(){
+  $('#sendBox').innerHTML='<div class="card center" style="color:var(--muted)">جارٍ التحميل…</div>';
+  const r=await sb.rpc('admin_member_send_list');
+  if(r.error){$('#sendBox').innerHTML='<div class="err">'+esc(errText(r.error))+'</div>';return}
+  const teams={}; members.forEach(m=>{teams[m.member_no]=(m.teams||[]).join(' + ')});
+  sendRows=(r.data||[]).filter(x=>x.code).map(x=>Object.assign({},x,{team:teams[x.member_no]||''}));
+  paintSend();
+}
+function paintSend(){
+  const total=sendRows.length, done=sendRows.filter(r=>sent.has(r.member_no)).length;
+  $('#scnt').textContent=done;$('#stot').textContent=total;
+  const pc=total?Math.round(done/total*100):0;
+  $('#spct').textContent=pc+'%';$('#sbar').style.width=pc+'%';
+  if(!total){$('#sendBox').innerHTML='<div class="card center" style="color:var(--muted)">مفيش أعضاء عندهم كود.</div>';return}
+  $('#sendBox').innerHTML=sendRows.map(r=>{
+    const t=target(r), isSent=sent.has(r.member_no);
+    return '<div class="srow"><div class="top">'
+      +'<span class="no mono">'+esc(r.member_no)+'</span><b>'+esc(r.name||'')+'</b>'
+      +(r.team?'<span class="chip">'+esc(r.team)+'</span>':'')
+      +(isSent?'<span class="chip sent">اتبعت</span>':'')
+      +(!t?'<span class="chip no">مفيش رقم</span>':'')
+      +'</div><div class="tgt '+(t?'':'none')+'">'+(t?esc(t.label):'محتاج رقم أو يوزر واتساب الأول')+'</div>'
+      +'<div class="acts2">'
+      +'<button class="btn gold" data-send="'+esc(r.member_no)+'" '+(t?'':'disabled')+'>ابعت على واتساب</button>'
+      +'<button class="btn ghost" data-copy="'+esc(r.member_no)+'">نسخ الرسالة</button>'
+      +'</div></div>';
+  }).join('');
+  document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>doSend(b.dataset.send));
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>doCopy(b.dataset.copy));
+}
+function rowByNo(no){return sendRows.find(r=>r.member_no===no)}
+function doSend(no){
+  const r=rowByNo(no); if(!r)return;
+  const t=target(r); if(!t)return;
+  const url='https://wa.me/'+encodeURIComponent(t.v)+'?text='+encodeURIComponent(msgFor(r));
+  sent.add(no); saveSent(); paintSend();
+  window.open(url,'_blank','noopener');
+}
+async function doCopy(no){
+  const r=rowByNo(no); if(!r)return;
+  const txt=msgFor(r);
+  let ok=true;
+  try{await navigator.clipboard.writeText(txt)}catch(e){ok=false}
+  if(!ok){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove()}
+  setMsg('اتنسخت رسالة '+(r.name||'')+'.','ok');
+}
+
 /* ---------- wiring ---------- */
 $('#go').onclick=login;
 $('#code').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 $('#code').addEventListener('input',e=>{const v=norm(e.target.value);if(v!==e.target.value)e.target.value=v});
 $('#save').onclick=save;
 $('#skip').onclick=skip;
+$('#tabReg').onclick=()=>setView('reg');
+$('#tabSend').onclick=()=>setView('send');
 $('#wa')&&0;
 document.addEventListener('keydown',e=>{
   if(!me)return;
